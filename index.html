@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Đậu Hũ vs Bếp Trưởng | Tofu vs Chef</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Full-viewport 3D Kitchen Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Screen FX Overlays -->
+  <div id="slowmo-vignette" class="fx-overlay slowmo-vignette" aria-hidden="true"></div>
+  <div id="screen-flash" class="fx-overlay screen-flash" aria-hidden="true"></div>
+
+  <!-- ================= MAIN MENU ================= -->
+  <div id="screen-menu" class="screen screen-menu active">
+    <header class="menu-topbar">
+      <div class="currency-group">
+        <div class="currency-pill coin-pill" title="Xu Vàng">
+          <span class="currency-icon">🪙</span>
+          <span id="menu-coins" class="currency-value">250</span>
+        </div>
+        <div class="currency-pill ticket-pill" title="Vé Quay Gacha">
+          <span class="currency-icon">🎟️</span>
+          <span id="menu-tickets" class="currency-value">2</span>
+        </div>
+      </div>
+
+      <div class="menu-topbar-actions">
+        <button id="btn-equipped-chip" class="equipped-chip" type="button" title="Mở Tủ Đồ Skin">
+          <span id="menu-equipped-swatch" class="mini-swatch"></span>
+          <span id="menu-equipped-name" class="equipped-name">Đậu Hũ Non</span>
+        </button>
+        <button id="btn-menu-lighting" class="lighting-btn" type="button" title="Chuyển chế độ Ban đêm / Ban ngày" aria-label="Chế độ ánh sáng">
+          <span class="lighting-icon">🌙</span>
+          <span class="lighting-label">Đêm</span>
+        </button>
+        <button id="btn-menu-settings" class="icon-btn" type="button" title="Cài đặt" aria-label="Cài đặt">
+          ⚙️
+        </button>
+        <button id="btn-menu-mute" class="icon-btn" type="button" title="Bật / Tắt âm thanh" aria-label="Âm thanh">
+          <span class="mute-icon">🔊</span>
+        </button>
+        <button id="btn-reset-save" class="btn-reset-small" type="button" title="Xóa toàn bộ dữ liệu lưu">
+          ↺ Đặt lại
+        </button>
+      </div>
+    </header>
+
+    <main class="menu-center">
+      <div class="menu-card">
+        <div class="title-block">
+          <div class="jp-stamp" aria-hidden="true">豆腐</div>
+          <div class="title-texts">
+            <div class="title-kicker">QUÁN SUSHI GỖ HINOKI • 料理長</div>
+            <h1 class="game-title">
+              <span class="title-tofu">Đậu Hũ</span>
+              <span class="title-vs">VS</span>
+              <span class="title-chef">Bếp Trưởng</span>
+            </h1>
+          </div>
+        </div>
+
+        <!-- Difficulty Selector -->
+        <section class="menu-section">
+          <div class="section-label-row">
+            <span class="section-label">Độ khó</span>
+            <span id="difficulty-desc" class="difficulty-desc">Trải nghiệm chuẩn như video</span>
+          </div>
+          <div id="difficulty-pills" class="difficulty-pills" role="radiogroup" aria-label="Chọn độ khó"></div>
+        </section>
+
+        <!-- Level Selector (Tier Tabs + 5 Cards) -->
+        <section class="menu-section">
+          <div class="section-label-row">
+            <span class="section-label">Chọn Màn Chơi</span>
+            <span id="selected-level-summary" class="level-summary">Màn 1 • 45 giây</span>
+          </div>
+          <div id="tier-tabs" class="tier-tabs" role="tablist" aria-label="Chọn khu vực">
+            <button id="tier-tab-chef" class="tier-tab active" data-tier="chef" type="button" role="tab" aria-selected="true">
+              🍳 Quán Sushi (1–5)
+            </button>
+            <button id="tier-tab-anime" class="tier-tab" data-tier="anime" type="button" role="tab" aria-selected="false">
+              ⚔️ Tháp Anime (6–10)
+            </button>
+          </div>
+          <div id="level-grid" class="level-grid"></div>
+        </section>
+
+        <!-- Action Buttons -->
+        <div class="menu-actions">
+          <button id="btn-play" class="btn btn-primary btn-play" type="button">
+            <span class="btn-play-icon">▶</span>
+            <span id="btn-play-label">BẮT ĐẦU CHƠI</span>
+          </button>
+          <div class="menu-secondary-actions">
+            <button id="btn-open-gacha" class="btn btn-gold" type="button">
+              <span>🎰</span> Shop Skin &amp; Gacha
+            </button>
+            <button id="btn-open-skills" class="btn btn-bamboo" type="button">
+              <span>⚔️</span> Cửa hàng Kỹ năng
+            </button>
+          </div>
+        </div>
+
+        <div class="controls-hint">
+          <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Di chuyển</span>
+          <span><kbd>Space</kbd> / <kbd>↑</kbd> Nhảy</span>
+          <span><kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd> Kỹ năng</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= IN-GAME HUD ================= -->
+  <div id="screen-hud" class="screen screen-hud">
+    <div class="hud-topbar">
+      <!-- Integrity Bar -->
+      <div class="hud-panel hud-integrity">
+        <div class="hud-integrity-header">
+          <span class="hud-label">🧈 Độ nguyên vẹn</span>
+          <span id="hud-integrity-text" class="hud-integrity-pct">100%</span>
+        </div>
+        <div class="integrity-track">
+          <div id="hud-integrity-fill" class="integrity-fill" style="width: 100%"></div>
+        </div>
+        <div id="hud-shield-row" class="hud-shield-row hidden">
+          <span class="shield-badge">🛡️ Khiên thép: <strong id="hud-shield-charges">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Level Progress & Timer -->
+      <div class="hud-panel hud-progress">
+        <div class="hud-progress-header">
+          <span id="hud-level-name" class="hud-level-name">Quầy Đậu Hũ Sáng Sớm</span>
+          <span id="hud-time-left" class="hud-time-left">0:45</span>
+        </div>
+        <div class="progress-track">
+          <div id="hud-progress-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Combo + Utility Buttons -->
+      <div class="hud-right">
+        <div id="hud-combo" class="combo-badge hidden">
+          <span class="combo-label">NÉ LIÊN TIẾP</span>
+          <span id="hud-combo-value" class="combo-value">x2</span>
+        </div>
+        <div class="hud-util-btns">
+          <button id="btn-hud-lighting" class="icon-btn icon-btn-sm lighting-btn-sm" type="button" title="Đổi ánh sáng Đêm / Ngày" aria-label="Chế độ ánh sáng">
+            <span class="lighting-icon">🌙</span>
+          </button>
+          <button id="btn-hud-settings" class="icon-btn icon-btn-sm" type="button" title="Cài đặt" aria-label="Cài đặt">
+            ⚙️
+          </button>
+          <button id="btn-hud-mute" class="icon-btn icon-btn-sm" type="button" title="Âm thanh" aria-label="Âm thanh">
+            <span class="mute-icon">🔊</span>
+          </button>
+          <button id="btn-hud-pause" class="icon-btn icon-btn-sm" type="button" title="Tạm dừng" aria-label="Tạm dừng">
+            ⏸
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Phase Callout Banner -->
+    <div id="phase-banner" class="phase-banner hidden" role="status" aria-live="polite">
+      <div class="phase-banner-inner">
+        <span class="phase-ornament">✦</span>
+        <span id="phase-banner-text">Bắt đầu!</span>
+        <span class="phase-ornament">✦</span>
+      </div>
+    </div>
+
+    <!-- Bottom Skill Bar -->
+    <div class="hud-bottom">
+      <div id="hud-skills" class="skill-bar"></div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touch-controls" class="touch-controls" aria-label="Điều khiển cảm ứng">
+      <div class="touch-left-group">
+        <button id="btn-touch-left" class="touch-btn" type="button" aria-label="Di chuyển trái">◀</button>
+        <button id="btn-touch-right" class="touch-btn" type="button" aria-label="Di chuyển phải">▶</button>
+      </div>
+      <button id="btn-touch-jump" class="touch-btn touch-jump" type="button" aria-label="Nhảy">▲<span>NHẢY</span></button>
+    </div>
+  </div>
+
+  <!-- ================= PAUSE MODAL ================= -->
+  <div id="screen-paused" class="screen screen-overlay">
+    <div class="modal-card modal-compact">
+      <div class="modal-jp-tag">休憩 • TẠM DỪNG</div>
+      <h2 class="modal-title">Đang tạm dừng</h2>
+      <p class="modal-subtitle">Thở sâu một nhịp trước khi quay lại thớt gỗ!</p>
+      <div class="modal-btn-stack">
+        <button id="btn-resume" class="btn btn-primary btn-block" type="button">▶ Tiếp tục</button>
+        <button id="btn-pause-retry" class="btn btn-gold btn-block" type="button">↺ Chơi lại</button>
+        <button id="btn-pause-menu" class="btn btn-bamboo btn-block" type="button">🏠 Về Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VICTORY MODAL ================= -->
+  <div id="screen-victory" class="screen screen-overlay">
+    <div class="modal-card modal-result modal-victory">
+      <div class="modal-jp-tag victory-tag">大勝利 • CHIẾN THẮNG!</div>
+      <h2 class="modal-title">Hoàn thành màn chơi!</h2>
+      <div id="victory-level-label" class="result-meta">Màn 1 • Thường</div>
+
+      <div id="victory-stars" class="stars-display" aria-label="Số sao đạt được">
+        <span class="star-slot" data-star="1">★</span>
+        <span class="star-slot" data-star="2">★</span>
+        <span class="star-slot" data-star="3">★</span>
+      </div>
+
+      <div class="victory-stats">
+        <div class="stat-box">
+          <span class="stat-label">Đậu hũ còn lại</span>
+          <span id="victory-integrity" class="stat-value">100%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Thưởng cơ bản</span>
+          <span id="victory-base-coins" class="stat-value">+120 🪙</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Thưởng độ toàn vẹn</span>
+          <span id="victory-bonus-coins" class="stat-value">+0 🪙</span>
+        </div>
+      </div>
+
+      <div class="reward-total-bar">
+        <span class="reward-chip coin-reward">🪙 <strong id="victory-total-coins">+120</strong> xu</span>
+        <span class="reward-chip ticket-reward">🎟️ <strong id="victory-tickets">+1</strong> vé quay</span>
+      </div>
+
+      <div class="modal-btn-stack">
+        <button id="btn-victory-next" class="btn btn-primary btn-block" type="button">➡ Màn tiếp theo</button>
+        <div class="modal-btn-row">
+          <button id="btn-victory-gacha" class="btn btn-gold" type="button">🎰 Quay Gacha ngay</button>
+          <button id="btn-victory-menu" class="btn btn-bamboo" type="button">🏠 Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= GAME OVER MODAL ================= -->
+  <div id="screen-gameover" class="screen screen-overlay">
+    <div class="modal-card modal-result modal-gameover">
+      <div class="modal-jp-tag gameover-tag">終了 • BỊ THÁI MẤT RỒI!</div>
+      <h2 class="modal-title">Đậu hũ đã vỡ vụn...</h2>
+      <p id="gameover-level-label" class="result-meta">Màn 1 • Quầy Đậu Hũ Sáng Sớm</p>
+
+      <div class="gameover-stat-card">
+        <span class="stat-label">Thời gian trụ vững</span>
+        <div class="survived-time">
+          <strong id="gameover-survived">0:00</strong>
+          <span id="gameover-duration">/ 0:45</span>
+        </div>
+        <div class="progress-track">
+          <div id="gameover-progress-fill" class="progress-fill progress-danger" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <p class="gameover-tip">Mẹo: Nâng cấp kỹ năng <strong>Khiên Thép</strong> hoặc <strong>Làm Chậm</strong> để vượt qua cơn bão chém!</p>
+
+      <div class="modal-btn-stack">
+        <button id="btn-gameover-retry" class="btn btn-primary btn-block" type="button">↺ Chơi lại</button>
+        <div class="modal-btn-row">
+          <button id="btn-gameover-skills" class="btn btn-gold" type="button">⚔️ Cửa hàng Kỹ năng</button>
+          <button id="btn-gameover-menu" class="btn btn-bamboo" type="button">🏠 Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= GACHA & SKIN SHOP MODAL ================= -->
+  <div id="modal-gacha" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gacha-modal-title">
+    <div class="modal-card modal-wide modal-gacha-card">
+      <header class="modal-header">
+        <div>
+          <div class="modal-jp-tag">ガチャ • 衣装店</div>
+          <h2 id="gacha-modal-title" class="modal-title-sm">Shop Skin &amp; Máy Quay Gacha</h2>
+        </div>
+        <div class="modal-header-right">
+          <div class="currency-group">
+            <div class="currency-pill coin-pill">
+              <span class="currency-icon">🪙</span>
+              <span id="gacha-coins" class="currency-value">250</span>
+            </div>
+            <div class="currency-pill ticket-pill">
+              <span class="currency-icon">🎟️</span>
+              <span id="gacha-tickets" class="currency-value">2</span>
+            </div>
+          </div>
+          <button class="modal-close-btn" data-close-modal="true" type="button" aria-label="Đóng">✕</button>
+        </div>
+      </header>
+
+      <!-- Tabs -->
+      <div class="modal-tabs" role="tablist">
+        <button id="tab-btn-gacha" class="tab-btn active" data-tab="gacha" type="button" role="tab" aria-selected="true">
+          🎰 Máy Quay Gacha
+        </button>
+        <button id="tab-btn-wardrobe" class="tab-btn" data-tab="wardrobe" type="button" role="tab" aria-selected="false">
+          🍱 Tủ Đồ Skin (<span id="wardrobe-owned-count">1/14</span>)
+        </button>
+      </div>
+
+      <!-- Tab: Gacha Machine -->
+      <div id="tab-panel-gacha" class="tab-panel active">
+        <div class="gacha-layout">
+          <div class="gacha-stage">
+            <div class="gachapon-machine" id="gachapon-machine">
+              <div class="gacha-dome">
+                <span class="dome-capsule cap-gold"></span>
+                <span class="dome-capsule cap-purple"></span>
+                <span class="dome-capsule cap-blue"></span>
+                <span class="dome-capsule cap-red"></span>
+                <span class="dome-capsule cap-mint"></span>
+                <span class="dome-capsule cap-cream"></span>
+                <span class="dome-capsule cap-pink"></span>
+                <div class="dome-shine"></div>
+              </div>
+              <div class="gacha-body">
+                <div class="gacha-banner">ガチャ</div>
+                <div class="gacha-dial">
+                  <div class="gacha-dial-bar"></div>
+                </div>
+                <div class="gacha-chute"></div>
+              </div>
+            </div>
+            <div class="gacha-stage-note">
+              Ưu tiên dùng <strong>Vé Quay</strong> trước, thiếu sẽ dùng <strong>Xu</strong>. Skin trùng được hoàn xu tự động!
+            </div>
+          </div>
+
+          <div class="gacha-controls">
+            <!-- Pity Counters -->
+            <div class="pity-card">
+              <div class="pity-title">Bảo hiểm Gacha (Pity)</div>
+              <div class="pity-row">
+                <div class="pity-label">
+                  <span class="rarity-dot" style="background:#8e24aa"></span>
+                  <span>Chắc chắn <strong>Sử Thi+</strong></span>
+                  <span id="pity-epic-text" class="pity-count">0/10</span>
+                </div>
+                <div class="pity-bar"><div id="pity-epic-fill" class="pity-fill pity-epic" style="width:0%"></div></div>
+              </div>
+              <div class="pity-row">
+                <div class="pity-label">
+                  <span class="rarity-dot" style="background:#f59e0b"></span>
+                  <span>Chắc chắn <strong>Huyền Thoại</strong></span>
+                  <span id="pity-legendary-text" class="pity-count">0/40</span>
+                </div>
+                <div class="pity-bar"><div id="pity-legendary-fill" class="pity-fill pity-legendary" style="width:0%"></div></div>
+              </div>
+              <div class="pity-total">Tổng số lượt đã quay: <strong id="pity-total-pulls">0</strong></div>
+            </div>
+
+            <!-- Drop Rates -->
+            <div class="rates-card">
+              <div class="rates-title">Tỉ lệ rơi &amp; Hoàn xu trùng</div>
+              <div id="gacha-rates-grid" class="rates-grid"></div>
+            </div>
+
+            <!-- Pull Buttons -->
+            <div class="pull-actions">
+              <button id="btn-pull-1" class="btn btn-bamboo btn-pull" type="button">
+                <span class="pull-main">Quay x1</span>
+                <span id="pull-1-cost" class="pull-cost">1 🎟️</span>
+              </button>
+              <button id="btn-pull-10" class="btn btn-primary btn-pull btn-pull-ten" type="button">
+                <span class="pull-badge-hot">-10% XU</span>
+                <span class="pull-main">Quay x10</span>
+                <span id="pull-10-cost" class="pull-cost">900 🪙</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Skin Wardrobe -->
+      <div id="tab-panel-wardrobe" class="tab-panel">
+        <div id="wardrobe-filters" class="rarity-filters"></div>
+        <div id="wardrobe-grid" class="wardrobe-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CAPSULE REVEAL MODAL ================= -->
+  <div id="modal-reveal" class="modal-backdrop modal-backdrop-top hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-reveal-card">
+      <div class="modal-jp-tag">開運 • KẾT QUẢ QUAY!</div>
+      <h2 id="reveal-title" class="modal-title-sm">Chúc mừng bạn nhận được!</h2>
+      <div id="reveal-grid" class="reveal-grid"></div>
+      <div id="reveal-refund-banner" class="reveal-refund-banner hidden">
+        Hoàn xu từ skin trùng: <strong id="reveal-refund-amount">+0 🪙</strong>
+      </div>
+      <div class="reveal-actions">
+        <button id="btn-reveal-close" class="btn btn-primary" type="button">Tuyệt vời!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SKILL SHOP MODAL ================= -->
+  <div id="modal-skills" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="skills-modal-title">
+    <div class="modal-card modal-wide">
+      <header class="modal-header">
+        <div>
+          <div class="modal-jp-tag">秘伝 • VÕ CÔNG ĐẬU HŨ</div>
+          <h2 id="skills-modal-title" class="modal-title-sm">Cửa hàng Kỹ năng</h2>
+        </div>
+        <div class="modal-header-right">
+          <div class="currency-pill coin-pill">
+            <span class="currency-icon">🪙</span>
+            <span id="skills-coins" class="currency-value">250</span>
+          </div>
+          <button class="modal-close-btn" data-close-modal="true" type="button" aria-label="Đóng">✕</button>
+        </div>
+      </header>
+      <p class="skills-intro">Mở khóa và nâng cấp 4 tuyệt kỹ sinh tồn để né bão dao của Bếp Trưởng!</p>
+      <div id="skills-shop-grid" class="skills-shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS MODAL ================= -->
+  <div id="modal-settings" class="modal-backdrop modal-backdrop-top hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card modal-compact">
+      <div class="modal-jp-tag">設定 • CÀI ĐẶT</div>
+      <h2 id="settings-modal-title" class="modal-title-sm">Tùy chỉnh điều khiển &amp; hiển thị</h2>
+
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-name">📱 Nút bấm điện thoại</div>
+            <div class="setting-desc">Bật, tắt hoặc tự động hiển thị trên màn hình nhỏ.</div>
+          </div>
+          <div id="setting-touch-mode" class="setting-pills" role="group" aria-label="Chế độ nút cảm ứng">
+            <button type="button" class="setting-pill" data-mode="auto">Tự động</button>
+            <button type="button" class="setting-pill" data-mode="on">Luôn bật</button>
+            <button type="button" class="setting-pill" data-mode="off">Tắt</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-name">🔍 Độ to nút bấm <span id="setting-scale-value" class="setting-val-badge">100%</span></div>
+            <div class="setting-desc">Điều chỉnh kích thước nút Trái, Phải và Nhảy.</div>
+          </div>
+          <input id="setting-touch-scale" class="setting-slider" type="range" min="0.7" max="1.45" step="0.05" value="1" />
+        </div>
+
+        <div class="setting-row setting-row-inline">
+          <div class="setting-info">
+            <div class="setting-name">📐 Đường chém dưới sàn</div>
+            <div class="setting-desc">Hiện dải cảnh báo dẫn hướng dọc mặt thớt.</div>
+          </div>
+          <button id="setting-floor-guides" type="button" class="setting-toggle active" aria-pressed="true">
+            <span class="toggle-knob"></span>
+            <span class="toggle-text">Bật</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-btn-row" style="margin-top: 18px;">
+        <button id="btn-settings-close" class="btn btn-primary" type="button" data-close-modal="true">Xong</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CONFIRM RESET MODAL ================= -->
+  <div id="modal-confirm-reset" class="modal-backdrop modal-backdrop-top hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-compact">
+      <div class="modal-jp-tag gameover-tag">確認 • XÁC NHẬN</div>
+      <h2 class="modal-title-sm">Đặt lại dữ liệu?</h2>
+      <p class="modal-subtitle">Toàn bộ xu, vé quay, skin, kỹ năng và tiến trình màn chơi sẽ quay về mặc định ban đầu.</p>
+      <div class="modal-btn-row">
+        <button id="btn-cancel-reset" class="btn btn-bamboo" type="button">Hủy bỏ</button>
+        <button id="btn-confirm-reset" class="btn btn-danger" type="button">Xóa &amp; Đặt lại</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts in Exact Dependency Order -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="src/config.js"></script>
+  <script src="src/storage.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/gacha.js"></script>
+  <script src="src/scene.js"></script>
+  <script src="src/chef.js"></script>
+  <script src="src/tofu.js"></script>
+  <script src="src/attacks.js"></script>
+  <script src="src/skills.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/anime_bosses.js"></script>
+  <script src="src/signature_attacks.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
